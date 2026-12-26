@@ -100,6 +100,47 @@ test('an invertible transform keeps the surface and hole structure', () => {
   assert.equal(r.holes, plain.holes);
 });
 
+test('dir rtl mirrors only the icons that say so', () => {
+  const arrow = lucide.icons['arrow-right'];
+  const flagged = {...arrow, mirrorInRTL: true};
+  const svg = (opts) => R.SVGIcon({variant: 'outline', size: 24, ...opts}).svg;
+  const mirror = [-1, 0, 0, 1, 24, 0];
+
+  assert.equal(svg({icon: flagged, dir: 'rtl'}), svg({icon: arrow, transform: mirror}));
+  assert.notEqual(svg({icon: flagged, dir: 'rtl'}), svg({icon: arrow}));
+  for (const dir of [undefined, 'ltr']) assert.equal(svg({icon: flagged, dir}), svg({icon: arrow}));
+  assert.equal(svg({icon: arrow, dir: 'rtl'}), svg({icon: arrow}));
+  // The caller's own matrix applies to the mirrored icon.
+  assert.equal(svg({icon: flagged, dir: 'rtl', transform: [0.5, 0, 0, 0.5, 2, 3]}),
+               svg({icon: arrow, transform: [-0.5, 0, 0, 0.5, 14, 3]}));
+});
+
+test('decoding a v2 model keeps mirrorInRTL', () => {
+  const model = JSON.parse(fs.readFileSync(path.join(TOPO, 'model', 'lucide-model-opt.json'), 'utf8'));
+  model.icons['arrow-right'].mirrorInRTL = true;
+  const {icons} = R.decodeModel(model);
+  assert.equal(icons['arrow-right'].mirrorInRTL, true);
+  assert.ok(!('mirrorInRTL' in icons.heart));
+});
+
+test('dir rtl mirrors an exact master in its own box', () => {
+  const icon = {mirrorInRTL: true, variants: {outline: {
+    surfaces: [], axes: {size: 16}, exact: [{d: 'M2 2h4v4z'}]}}};
+  const r = R.SVGIcon({variant: 'outline', icon, size: 16, dir: 'rtl'});
+  assert.match(r.svg, /viewBox="0 0 16 16"/);
+  assert.match(r.svg, /matrix\(-1 0 0 1 16 0\)/);
+});
+
+test('the cache keeps both directions of an icon apart', () => {
+  const Cache = require(path.join(TOPO, 'icon-cache.js'));
+  const cache = Cache.create({renderer: R});
+  const icon = {...lucide.icons['arrow-right'], mirrorInRTL: true};
+  const ltr = cache.render({icon, size: 24});
+  const rtl = cache.render({icon, size: 24, dir: 'rtl'});
+  assert.notEqual(ltr.svg, rtl.svg);
+  assert.equal(cache.render({icon, size: 24, dir: 'rtl'}), rtl);
+});
+
 test('morph endpoints reproduce both masters', () => {
   const a = lucide.icons.heart.variants.outline;
   const b = lucide.icons.heart.variants.filled;

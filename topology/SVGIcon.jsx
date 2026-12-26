@@ -29,6 +29,8 @@
 //                     death schedule below 24px
 //   transform [a,b,c,d,e,f]?  optional affine matrix, applied after
 //                     weight/size; degenerate matrices throw RangeError
+//   dir       'ltr' | 'rtl'  text direction; 'rtl' mirrors an icon whose
+//                     data says mirrorInRTL: true
 //   colors    {ink?, wash?, washOpacity?}  defaults currentColor / #2563eb / 0.45
 //   className string?  passed through to the wrapper <span>
 //   style     object?  passed through to the wrapper <span>
@@ -74,6 +76,7 @@ function SVGIcon(props) {
     roundness,
     size = 24,
     transform = null,
+    dir,
     colors,
     className,
     style,
@@ -82,11 +85,11 @@ function SVGIcon(props) {
   } = props;
 
   const result = React.useMemo(
-    () => renderIcon({ variant, icon, weight, roundness, size, transform, colors }),
+    () => renderIcon({ variant, icon, weight, roundness, size, transform, dir, colors }),
     // The transform array and colors object are compared by identity;
     // pass stable references (or literals memoized by the caller) to
     // avoid re-rendering on every parent render.
-    [variant, icon, weight, roundness, size, transform, colors]
+    [variant, icon, weight, roundness, size, transform, dir, colors]
   );
 
   React.useEffect(() => {

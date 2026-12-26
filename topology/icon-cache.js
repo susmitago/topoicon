@@ -64,6 +64,7 @@
             opts.roundness === undefined ? '' : round(opts.roundness, 0.01).toFixed(2),
             opts.protectDots === false ? 0 : 1,
             opts.transform ? opts.transform.join(',') : '',
+            opts.dir === 'rtl' ? 'rtl' : '',
             c.ink || '', c.wash || '', c.washOpacity === undefined ? '' : c.washOpacity,
             c.secondary || '', opts.title || ''].join('|');
   }

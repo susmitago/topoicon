@@ -313,7 +313,9 @@
         ? decodeMaster(v, loops, quant)
         : decodeColoring(v, loops, quant);
     });
-    return icon.variants ? { variants: out } : out;
+    if (!icon.variants) return out;
+    return icon.mirrorInRTL === true ? { variants: out, mirrorInRTL: true }
+      : { variants: out };
   }
 
   function decodeModel(model) {
@@ -1404,6 +1406,13 @@
     };
   }
 
+  // Right-to-left: the mirror image in a grid x grid box, then `m`.
+  function mirrored(m, grid) {
+    var u = (m === undefined || m === null) ? [1, 0, 0, 1, 0, 0] : m;
+    checkMatrix(u);
+    return [-u[0], -u[1], u[2], u[3], u[0] * grid + u[4], u[1] * grid + u[5]];
+  }
+
   function checkMatrix(m) {
     if (!Array.isArray(m) || m.length !== 6
         || m.some(function (v) { return typeof v !== 'number' || !isFinite(v); })) {
@@ -1591,6 +1600,10 @@
    * @param {number[]} [opts.transform] - affine matrix [a,b,c,d,e,f]
    *   (SVG convention), applied after weight/size. Degenerate matrices
    *   (|det| < 1e-6) throw RangeError.
+   * @param {string} [opts.dir] - text direction, 'ltr' or 'rtl'. 'rtl'
+   *   mirrors an icon whose data says mirrorInRTL: true (arrows, send,
+   *   reply); every other icon stays as drawn. opts.transform applies
+   *   to the mirrored icon.
    * @param {boolean} [opts.protectDots=true] - keep dots (small,
    *   compact, hole-free surfaces) the same size when weight changes.
    * @param {number} [opts.roundness] - GR10 theme axis, 0 (sharp) to 1
@@ -1817,6 +1830,8 @@
     if (!icon || typeof icon !== 'object') {
       throw new TypeError('icon is required: one icon\'s data from the model');
     }
+    // Read here: decoding a v3 icon below returns its variants only.
+    var mirror = opts.dir === 'rtl' && icon.mirrorInRTL === true;
     var variants = icon.variants || icon;
     if (!variants || typeof variants !== 'object') {
       throw new TypeError('icon has no variants map');
@@ -1864,6 +1879,11 @@
     }
     if (!master || !Array.isArray(master.surfaces)) {
       throw new Error('icon has no usable outline master to render');
+    }
+    if (mirror) {
+      var box = (!coloring && master.exact && master.exact.length
+                 && master.axes && master.axes.size) || GRID;
+      opts = Object.assign({}, opts, { transform: mirrored(opts.transform, box) });
     }
     // (a') GR1: a master stored exactly renders its source path data
     // unchanged at its own coordinate (no weight change, its own size).
